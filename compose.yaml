@@ -26,6 +26,7 @@ services:
       - localnet
     depends_on:
       - esphome
+      - matter-server
       - mosquitto
       - rtl433
       - zwave-js-ui
@@ -109,6 +110,17 @@ services:
       - localnet
     # network_mode: host
     # --8<-- [end:zwave-js-ui]
+  # --8<-- [start:matter-server]
+  matter-server:
+    container_name: matter-server
+    image: ghcr.io/matter-js/matterjs-server:1.6.1
+    read_only: true
+    network_mode: host
+    restart: unless-stopped
+    volumes:
+      - ./matter:/data
+      - /etc/localtime:/etc/localtime:ro
+  # --8<-- [end:matter-server]
 
 networks:
   localnet:
