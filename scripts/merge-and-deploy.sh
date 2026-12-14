@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
+{
 
-# Merge an open GitHub PR into the base branch, push to origin, verify PR state,
-# and update the remote Raspberry Pi Home Assistant instance via update-remote.sh.
+# Merge an open GitHub PR into the base branch (preserving local tracked changes
+# via stash/pop), push to origin, verify PR state, and update the remote
+# Raspberry Pi Home Assistant instance via update-remote.sh.
 
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 
@@ -101,11 +103,6 @@ command -v gh >/dev/null 2>&1 || { echo "ERROR: gh CLI is required." >&2; exit 1
 REPO_ROOT=$(git rev-parse --show-toplevel)
 cd "$REPO_ROOT"
 
-if ! git diff --quiet || ! git diff --staged --quiet; then
-  echo "ERROR: Working tree has tracked uncommitted changes. Commit or stash before merging." >&2
-  exit 2
-fi
-
 IFS=$'\t' read -r PR_STATE HEAD_BRANCH PR_BASE PR_TITLE < <(
   gh pr view "$PR_NUMBER" --json state,headRefName,baseRefName,title \
     --jq '[.state, .headRefName, .baseRefName, .title] | @tsv' | cat
@@ -118,6 +115,20 @@ fi
 
 BASE_BRANCH="${BASE_BRANCH:-${PR_BASE:-main}}"
 
+STASHED="false"
+if ! git diff --quiet || ! git diff --staged --quiet; then
+  git stash push -m "pre-merge-pr-$PR_NUMBER-$(date +%Y%m%d-%H%M%S)"
+  STASHED="true"
+fi
+
+restore_stash_on_err() {
+  if [[ "$STASHED" == "true" ]]; then
+    STASHED="false"
+    git stash pop >/dev/null 2>&1 || echo "WARNING: Failed to auto-restore local stash; inspect 'git stash list'." >&2
+  fi
+}
+trap restore_stash_on_err ERR
+
 echo "Fetching origin/$BASE_BRANCH and origin/$HEAD_BRANCH..."
 git fetch origin "$BASE_BRANCH"
 git fetch origin "$HEAD_BRANCH"
@@ -125,11 +136,15 @@ git fetch origin "$HEAD_BRANCH"
 git checkout "$BASE_BRANCH"
 git pull --ff-only origin "$BASE_BRANCH"
 
+trap - ERR
 echo "Merging PR #$PR_NUMBER ($HEAD_BRANCH) into $BASE_BRANCH ($STRATEGY)..."
 if [[ "$STRATEGY" == "squash" ]]; then
   if ! git merge --squash "origin/$HEAD_BRANCH"; then
     echo "ERROR: Merge conflicts detected in:" >&2
     git diff --name-only --diff-filter=U >&2
+    if [[ "$STASHED" == "true" ]]; then
+      echo "NOTE: Local changes were stashed before merge; run 'git stash pop' after resolving and committing." >&2
+    fi
     exit 3
   fi
   git commit -m "$PR_TITLE (#$PR_NUMBER)"
@@ -138,9 +153,13 @@ else
   if ! git merge "origin/$HEAD_BRANCH" --no-ff -m "$MERGE_MSG"; then
     echo "ERROR: Merge conflicts detected in:" >&2
     git diff --name-only --diff-filter=U >&2
+    if [[ "$STASHED" == "true" ]]; then
+      echo "NOTE: Local changes were stashed before merge; run 'git stash pop' after resolving and committing." >&2
+    fi
     exit 3
   fi
 fi
+trap restore_stash_on_err ERR
 
 echo "Pushing $BASE_BRANCH to origin..."
 git push origin "$BASE_BRANCH"
@@ -162,6 +181,15 @@ fi
 echo "PR #$PR_NUMBER state: $FINAL_STATE"
 
 git branch -d "$HEAD_BRANCH" 2>/dev/null || true
+trap - ERR
+
+if [[ "$STASHED" == "true" ]]; then
+  STASHED="false"
+  if ! git stash pop; then
+    echo "ERROR: Conflict popping local stash after merging PR #$PR_NUMBER. Stash preserved; inspect 'git stash list', resolve conflicts, then run ./scripts/update-remote.sh." >&2
+    exit 5
+  fi
+fi
 
 if [[ "$NO_DEPLOY" == "true" ]]; then
   echo "Skipping remote deployment (--no-deploy)."
@@ -177,3 +205,4 @@ if [[ -n "$REMOTE_DIR" ]]; then
 fi
 
 exec "$SCRIPT_DIR/update-remote.sh" "${DEPLOY_ARGS[@]}"
+}
