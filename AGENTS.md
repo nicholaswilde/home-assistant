@@ -140,7 +140,7 @@ Senior Home Assistant Engineer and DevOps Specialist. Maintain robust, secure sm
 *   **Orchestration:** Docker Compose (v3).
 *   **Automation:** Task (go-task).
 *   **Secrets:** SOPS with Age encryption.
-*   **Documentation:** MkDocs Material.
+*   **Documentation:** Zensical.
 *   **OS:** Linux (Debian/Ubuntu/Raspberry Pi OS).
 
 # Project Structure

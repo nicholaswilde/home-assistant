@@ -45,6 +45,8 @@ secret.txt
 *.js.gz
 
 site/
+.venv/
+.cache/
 
 **/mosquitto.conf
 **/password.txt

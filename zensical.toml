@@ -1,0 +1,161 @@
+[project]
+site_name = "Home Assistant"
+site_description = "My Home Assistant backup"
+site_author = "Nicholas Wilde"
+site_url = "https://nicholaswilde.io/home-assistant"
+copyright = "Copyright &copy; 2026 Nicholas Wilde"
+repo_name = "nicholaswilde/home-assistant"
+repo_url = "https://github.com/nicholaswilde/home-assistant"
+edit_uri = "edit/main/docs/"
+extra_css = ["stylesheets/extra.css"]
+
+nav = [
+  { "Home" = "index.md" },
+  { "Home Assistant" = "home-assistant.md" },
+  { "Integration" = [
+    { "Automations" = "integration/automations.md" },
+  ] },
+  { "Add-On" = [
+    { "Eclipse Mosquitto" = "add-on/eclipse-mosquitto.md" },
+    { "ESPHome" = "add-on/esphome.md" },
+    { "Mailrise" = "add-on/mailrise.md" },
+    { "rtl_433" = "add-on/rtl_433.md" },
+    { "Z-Wave JS UI" = "add-on/zwave-js-ui.md" },
+  ] },
+  { "Tools" = [
+    { "SOPS" = "tools/sops.md" },
+    { "hass-cli" = "tools/hass-cli.md" },
+  ] },
+  { "Hardware" = [
+    { "Overview" = "hardware.md" },
+    { "Network Devices" = "network_devices.md" },
+  ] },
+  { "Reference" = [
+    { "Tags" = "tags.md" },
+  ] },
+]
+
+[project.theme]
+language = "en"
+features = [
+  "navigation.top",
+  "navigation.tracking",
+  "navigation.footer",
+  "content.code.copy",
+  "content.action.edit",
+  "content.action.view",
+]
+
+[project.theme.icon]
+repo = "fontawesome/brands/github"
+logo = "fontawesome/solid/house-chimney"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme)"
+toggle = { icon = "material/brightness-auto", name = "Switch to light mode" }
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+toggle = { icon = "material/toggle-switch-off-outline", name = "Switch to dark mode" }
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+toggle = { icon = "material/toggle-switch", name = "Switch to light mode" }
+
+[[project.extra.social]]
+icon = "fontawesome/solid/house"
+link = "https://nicholaswilde.io/"
+
+[[project.extra.social]]
+icon = "fontawesome/brands/github"
+link = "https://github.com/nicholaswilde"
+
+[[project.extra.social]]
+icon = "fontawesome/brands/twitter"
+link = "https://twitter.com/nicholascwilde"
+
+[[project.extra.social]]
+icon = "fontawesome/brands/instagram"
+link = "https://www.instagram.com/wildewoodworking/"
+
+[[project.extra.social]]
+icon = "fontawesome/brands/linkedin-in"
+link = "https://www.linkedin.com/in/nicholaswilde"
+
+[[project.extra.social]]
+icon = "fontawesome/brands/facebook"
+link = "https://www.facebook.com/nicholas.wilde/"
+
+[[project.extra.social]]
+icon = "fontawesome/brands/keybase"
+link = "https://keybase.io/nicholaswilde"
+
+[[project.extra.social]]
+icon = "fontawesome/solid/key"
+link = "https://github.com/nicholaswilde.gpg"
+
+[project.plugins.search]
+
+[project.plugins.tags]
+
+[project.plugins.minify]
+minify_html = true
+
+[project.markdown_extensions.admonition]
+[project.markdown_extensions.abbr]
+[project.markdown_extensions.attr_list]
+[project.markdown_extensions.def_list]
+[project.markdown_extensions.footnotes]
+[project.markdown_extensions.meta]
+[project.markdown_extensions.tables]
+[project.markdown_extensions.md_in_html]
+
+[project.markdown_extensions.toc]
+permalink = true
+
+[project.markdown_extensions.pymdownx.arithmatex]
+generic = true
+
+[project.markdown_extensions.pymdownx.betterem]
+smart_enable = "all"
+
+[project.markdown_extensions.pymdownx.caret]
+[project.markdown_extensions.pymdownx.critic]
+[project.markdown_extensions.pymdownx.details]
+
+[project.markdown_extensions.pymdownx.emoji]
+emoji_index = "zensical.extensions.emoji.twemoji"
+emoji_generator = "zensical.extensions.emoji.to_svg"
+
+[project.markdown_extensions.pymdownx.highlight]
+anchor_linenums = true
+
+[project.markdown_extensions.pymdownx.inlinehilite]
+[project.markdown_extensions.pymdownx.keys]
+
+[project.markdown_extensions.pymdownx.magiclink]
+repo_url_shorthand = true
+user = "nicholaswilde"
+repo = "home-assistant"
+
+[project.markdown_extensions.pymdownx.mark]
+
+[project.markdown_extensions.pymdownx.snippets]
+base_path = ["."]
+
+[project.markdown_extensions.pymdownx.smartsymbols]
+
+[project.markdown_extensions.pymdownx.superfences]
+custom_fences = [
+  { name = "mermaid", class = "mermaid", format = "pymdownx.superfences.fence_code_format" },
+]
+
+[project.markdown_extensions.pymdownx.tabbed]
+alternate_style = true
+
+[project.markdown_extensions.pymdownx.tasklist]
+custom_checkbox = true
+
+[project.markdown_extensions.pymdownx.tilde]

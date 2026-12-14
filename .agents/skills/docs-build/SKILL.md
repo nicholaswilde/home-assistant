@@ -1,11 +1,11 @@
 ---
 name: docs-build
-description: Build and serve MkDocs Material documentation locally and lint Markdown files. Trigger: /docs-build, "build docs", "serve docs", "mkdocs", "task build", "task serve".
+description: Build and serve Zensical documentation locally and lint Markdown files. Trigger: /docs-build, "build docs", "serve docs", "zensical", "task build", "task serve".
 ---
 
 # Documentation Build Skill
 
-Build and preview MkDocs Material documentation in `docs/` using `task` and Docker.
+Build and preview Zensical documentation in `docs/` using `task` and `uv`.
 
 ## Protocol
 
