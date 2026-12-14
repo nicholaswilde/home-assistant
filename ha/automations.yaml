@@ -388,3 +388,55 @@
         states(''sensor.master_bedroom_tree_moisture'') }}%.'
       title: Home Assistant - Master Bedroom Tree Dry
   mode: single
+- id: solar_panels_disconnected_notify
+  alias: Solar Panels Disconnected Notification
+  description: >-
+    Send Mailrise notifications when SolarEdge reports unavailable/unknown or
+    0 W during daylight (forecast > 500 W) for 1 hour, and when panels reconnect.
+  triggers:
+  - trigger: state
+    entity_id:
+    - binary_sensor.solar_panels_disconnected
+    to: 'on'
+    id: disconnected
+  - trigger: state
+    entity_id:
+    - binary_sensor.solar_panels_disconnected
+    from: 'on'
+    to: 'off'
+    id: reconnected
+  conditions: []
+  actions:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id: disconnected
+      sequence:
+      - action: notify.send_message
+        target:
+          entity_id: notify.mailrise_email_mailrise_xyz
+        data:
+          title: Home Assistant - Solar Panels Disconnected
+          message: >-
+            {% set reason = trigger.to_state.attributes.get('reason') %}
+            {% set power = states('sensor.solaredge_current_power') %}
+            {% set forecast = states('sensor.power_production_now') %}
+            {% if reason == 'zero_production' %}
+            Solar panels have reported {{ power }} W for 1 hour while forecasted solar production is {{ forecast }} W. Check the SolarEdge inverter or breaker.
+            {% else %}
+            SolarEdge sensor (sensor.solaredge_current_power) has been {{ power }} for 1 hour. Check the SolarEdge inverter connection or API status.
+            {% endif %}
+    - conditions:
+      - condition: trigger
+        id: reconnected
+      sequence:
+      - action: notify.send_message
+        target:
+          entity_id: notify.mailrise_email_mailrise_xyz
+        data:
+          title: Home Assistant - Solar Panels Reconnected
+          message: >-
+            Solar panels are back online. Current SolarEdge power: {{ states('sensor.solaredge_current_power') }} W.
+  mode: queued
+  max: 5
+

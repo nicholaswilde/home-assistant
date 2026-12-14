@@ -20,6 +20,7 @@
 - **Indentation**: 2 spaces, no tabs. Keep `ha/configuration.yaml` minimal; split domains via `!include`.
 - **Entities**: Use `snake_case` IDs (`sensor.living_room_temperature`), Title Case friendly names (`Living Room Temperature`). Keep entity IDs stable.
 - **Comments**: Explain complex template sensors, automations, or non-obvious config.
+- **Default Notification Target (Mailrise)**: When notification target not explicitly stated, default to Mailrise via `action: notify.send_message` with `target.entity_id: notify.mailrise_email_mailrise_xyz`.
 
 ## Boundaries
 

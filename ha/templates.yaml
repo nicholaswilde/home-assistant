@@ -135,3 +135,74 @@
         - action: light.turn_off
           target:
             entity_id: switch.lomi_close
+
+# Solar Panels Disconnected
+- triggers:
+    - trigger: template
+      value_template: >-
+        {{ states('sensor.solaredge_current_power') in ['unavailable', 'unknown'] }}
+      for:
+        hours: 1
+      id: unavailable
+    - trigger: template
+      value_template: >-
+        {{ states('sensor.solaredge_current_power') | is_number
+           and states('sensor.solaredge_current_power') | float(0) <= 0
+           and states('sensor.power_production_now') | float(0) > 500 }}
+      for:
+        hours: 1
+      id: zero_production
+    - trigger: numeric_state
+      entity_id: sensor.solaredge_current_power
+      above: 0
+      id: recovered_power
+    - trigger: state
+      entity_id: sensor.solaredge_current_power
+      from:
+        - unavailable
+        - unknown
+      not_to:
+        - unavailable
+        - unknown
+      id: recovered_available
+  binary_sensor:
+    - name: "Solar Panels Disconnected"
+      unique_id: solar_panels_disconnected
+      device_class: problem
+      state: >-
+        {% if trigger.id in ['unavailable', 'zero_production'] %}
+          true
+        {% elif trigger.id == 'recovered_power' %}
+          false
+        {% elif trigger.id == 'recovered_available' %}
+          {% set power = states('sensor.solaredge_current_power') | float(-1) %}
+          {% set forecast = states('sensor.power_production_now') | float(0) %}
+          {% set prev_reason = this.attributes.get('reason', '') %}
+          {% if power > 0 or this.state != 'on' or (prev_reason == 'unavailable' and forecast <= 500) %}
+            false
+          {% else %}
+            true
+          {% endif %}
+        {% else %}
+          {{ this.state == 'on' }}
+        {% endif %}
+      attributes:
+        reason: >-
+          {% if trigger.id == 'unavailable' %}
+            {{ this.attributes.get('reason', 'unavailable') if this.state == 'on' else 'unavailable' }}
+          {% elif trigger.id == 'zero_production' %}
+            zero_production
+          {% elif trigger.id == 'recovered_power' %}
+            ok
+          {% elif trigger.id == 'recovered_available' %}
+            {% set power = states('sensor.solaredge_current_power') | float(-1) %}
+            {% set forecast = states('sensor.power_production_now') | float(0) %}
+            {% set prev_reason = this.attributes.get('reason', '') %}
+            {% if power > 0 or this.state != 'on' or (prev_reason == 'unavailable' and forecast <= 500) %}
+              ok
+            {% else %}
+              {{ prev_reason or 'zero_production' }}
+            {% endif %}
+          {% else %}
+            {{ this.attributes.get('reason', 'unknown') }}
+          {% endif %}

@@ -10,11 +10,121 @@ debugging, Jinja2 template testing, automation triggering, integration
 inspection, and workstation presence/keybinding hooks via `./scripts/debug-ha.sh`,
 `./scripts/hook-ha.sh`, and `Taskfile.yml`.
 
-## Prerequisites
+## Installation
 
-- `hass-cli` installed on `PATH` (or `$HOME/.local/bin`)
-- `HASS_SERVER` and `HASS_TOKEN` exported in the shell environment
-- Optional `HASS_CLI_TIMEOUT` (default: `30` seconds)
+Install `homeassistant-cli` using [`uv`][2]:
+
+=== "uv tool (Recommended)"
+
+    ```shell
+    uv tool install homeassistant-cli
+    ```
+
+    Ensure `$HOME/.local/bin` is on your `PATH` (run `uv tool update-shell` if
+    needed). Upgrade later with:
+
+    ```shell
+    uv tool upgrade homeassistant-cli
+    ```
+
+=== "Ephemeral (uvx)"
+
+    ```shell
+    uvx --from homeassistant-cli hass-cli --version
+    ```
+
+Helper scripts (`./scripts/update-marketplace.sh`, `./scripts/health-check.sh`,
+and `./scripts/notify-ha.sh`) also require `jq` on `PATH`.
+
+Verify the installation:
+
+```shell
+hass-cli --version
+```
+
+## Setup
+
+### 1. Create a Long-Lived Access Token
+
+1. Open Home Assistant and select your user profile (bottom-left sidebar).
+2. Open the **Security** tab and scroll to **Long-lived access tokens**.
+3. Select **Create token**, enter a name (e.g., `hass-cli`), and copy the token
+   immediately.
+
+!!! note
+
+    Running `task marketplace:update` requires the admin user owning
+    `HASS_TOKEN` to have accepted the one-time Marketplace warning in the Home
+    Assistant UI.
+
+### 2. Configure Environment Variables
+
+Set `HASS_SERVER`, `HASS_TOKEN`, and optionally `HASS_CLI_TIMEOUT` in your shell
+environment:
+
+- `HASS_SERVER`: Home Assistant URL (e.g., `https://homeassistant.local:8123`
+  or `http://192.168.1.88:8123`).
+- `HASS_TOKEN`: Long-lived access token created above.
+- `HASS_CLI_TIMEOUT`: Request timeout in seconds (defaults: `5` in raw
+  `hass-cli`, `30` in `debug-ha.sh`/`reload-ha.sh`/`restart-ha.sh`, `10` in
+  `hook-ha.sh`, `120` in `update-marketplace.sh`).
+
+```shell
+export HASS_SERVER="https://homeassistant.local:8123"
+export HASS_TOKEN="your-long-lived-access-token"
+export HASS_CLI_TIMEOUT=30
+```
+
+Alternatively, store variables in a `chmod 600` env file and source it when
+needed, or retrieve them via `pass`. For desktop keybindings and systemd hooks,
+see [Credentials for Non-Interactive Hooks](#credentials-for-non-interactive-hooks).
+
+!!! warning
+
+    Never commit `HASS_TOKEN` or plaintext credential files to Git.
+
+### 3. Verify Connection
+
+Confirm `hass-cli` can reach and authenticate against your instance:
+
+```shell
+hass-cli info
+hass-cli config release
+hass-cli state list 'sun.*'
+```
+
+If Home Assistant uses a self-signed TLS certificate, pass `--cert <path.pem>`
+or `--insecure`.
+
+### 4. Shell Completion (Optional)
+
+Enable shell tab-completion for `hass-cli`:
+
+=== "Bash"
+
+    Add to `~/.bashrc`:
+
+    ```shell
+    eval "$(_HASS_CLI_COMPLETE=bash_source hass-cli)"
+    ```
+
+=== "Zsh"
+
+    Add to `~/.zshrc`:
+
+    ```shell
+    eval "$(_HASS_CLI_COMPLETE=zsh_source hass-cli)"
+    ```
+
+=== "Fish"
+
+    Save to `~/.config/fish/completions/hass-cli.fish`:
+
+    ```shell
+    _HASS_CLI_COMPLETE=fish_source hass-cli > ~/.config/fish/completions/hass-cli.fish
+    ```
+
+### Common Script Flags
 
 Common flags accepted by all `debug-ha.sh` and `task ha:*` commands:
 
@@ -255,3 +365,4 @@ React to `workstation_presence` events in `ha/automations.yaml`:
 | `task ha:hook` | `./scripts/hook-ha.sh` | `hass-cli state` / `hass-cli event fire` |
 
 [1]: <https://github.com/home-assistant-ecosystem/home-assistant-cli>
+[2]: <https://docs.astral.sh/uv/>

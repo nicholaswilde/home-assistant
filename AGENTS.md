@@ -197,6 +197,9 @@ Always use `task` for standard operations:
 *   **Friendly Names:** Title Case (e.g., "Living Room Temperature").
 *   **IDs:** Keep entity IDs stable; avoid changing unless required.
 
+## Notifications
+*   **Default Target (Mailrise):** When notification target not explicitly stated, use Mailrise via `action: notify.send_message` with `target.entity_id: notify.mailrise_email_mailrise_xyz` (and `data.title` / `data.message`).
+
 # Boundaries
 
 ## Always
