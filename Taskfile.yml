@@ -36,18 +36,21 @@ tasks:
   show-pub-key:
     desc: Show public age key
     cmds:
-      - "cat ~/.config/sops/age/keys.txt | grep \"public key\" | awk \'{split($0,a,\": \"); print a[2]}\'"
+      - "cat ~/.config/sops/age/keys.txt | grep \"public key\" | awk '{split($0,a,\": \"); print a[2]}'"
     silent: true
   update:
     desc: Update running containers
     cmds:
       - docker compose up --force-recreate --build -d
       - docker image prune -a -f
-  hacs:
-    desc: Install HACS
-    dir: '{{.USER_WORKING_DIR}}/ha'
+  marketplace:check:
+    desc: List pending Home Assistant Marketplace updates
     cmds:
-      - wget -O - https://get.hacs.xyz | bash -
+      - ./scripts/update-marketplace.sh {{.CLI_ARGS}}
+  marketplace:update:
+    desc: Install pending Home Assistant Marketplace updates
+    cmds:
+      - ./scripts/update-marketplace.sh --install {{.CLI_ARGS}}
   node-red:
     desc: Prereqs for node red
     cmds:
@@ -58,7 +61,6 @@ tasks:
       - test -d ~/.config/sops/age || mkdir -p ~/.config/sops/age
       - test -f ~/.config/sops/age || lpass show sops-age --attach=att-2571789250549588435-38084 -q > ~/.config/sops/age/keys.txt
       - task: dec
-      - task: hacs
   enc:
     desc: Encrypt secret files
     cmds:
