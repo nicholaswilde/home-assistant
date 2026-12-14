@@ -6,19 +6,20 @@
 - **Searching**: Use `rtk rg` or `rg` (ripgrep) for line search pattern matching to save tokens.
 - **Ripwire Operations**: Prefix `ripwire` commands with `rtk` (e.g., `rtk ripwire <dir> --for="<task>"`). Always invoke via CLI, never register or use MCP.
 - **Lint & Test Outputs**: Use `rtk err` or `rtk test` when running lint/test commands to filter output to errors/failures only (e.g., `rtk rumdl check .`).
-- **Exceptions**: Inside `ctx_execute` / `ctx_batch_execute` sandbox code, skip `rtk` (only printed output enters context). Drop `rtk` when exact raw bytes or patch required (`git diff` patch).
+- **Exceptions**: Inside `ctx_execute` / `ctx_batch` sandbox code, skip `rtk` (only printed output enters context). Drop `rtk` when exact raw bytes or patch required (`git diff` patch).
 <!-- rtk-end -->
 
 <!-- context-mode-begin -->
 ## Context-Mode Routing Guidelines
-- **Derive, Do Not Dump**: Do NOT use `ctx_execute_file` or `ctx_execute` to dump whole file or full config. Print only specific value, matches, count, or known line range needed.
-- **Tool Call Surface**: When using MCP wrappers, call `call_mcp_tool` with `ServerName: "context-mode_context-mode"` and `ToolName: "ctx_execute"`, `"ctx_execute_file"`, `"ctx_batch_execute"`, `"ctx_fetch_and_index"`, `"ctx_search"`, or `"ctx_index"`.
+- **Derive, Do Not Dump**: Do NOT use `ctx_execute` (with or without `file`) to dump whole file or full config. Print only specific value, matches, count, or known line range needed.
+- **Tool Call Surface**: When using MCP wrappers, call `call_mcp_tool` with `ServerName: "context-mode_context-mode"` (or `"context-mode"`) and `ToolName: "ctx_execute"`, `"ctx_batch"`, `"ctx_index"`, `"ctx_search"`, `"ctx_resume"`, `"ctx_stats"`, or `"ctx_doctor"`.
+- **Plugin MCP Server**: Retain plugin MCP server; do not duplicate `context-mode` in `mcp_config.json`.
 - **Mandatory Routing**:
   - For analyze/count/filter/compare/search/parse/transform tasks, write code with `ctx_execute` and print only final answer.
-  - For analyzing/exploring inside file, use `ctx_execute_file`. Use native `read_file` only when editing requires exact bytes or small known range.
-  - Use `ctx_batch_execute` for multi-command repository reconnaissance.
+  - For analyzing/exploring inside file, use `ctx_execute` with `file` param (pass absolute path if MCP CWD differs from repo root). Use native `read_file` only when editing requires exact bytes or small known range.
+  - Use `ctx_batch` for multi-command repository reconnaissance.
   - Use `ctx_execute` for shell commands whose output may exceed short fixed answer.
-  - Use `ctx_fetch_and_index` for web content, then `ctx_search` to query it.
+  - Use `ctx_index` (`url`) for web content, then `ctx_search` to query it.
   - Return only derived answers, concise summaries, selected snippets, or file paths.
 <!-- context-mode-end -->
 
@@ -111,7 +112,7 @@ Use `ctx7` CLI inside `ctx_execute` (`language: "shell"`) FIRST for library, fra
 - **One-Step Search**: `ctx7 search "<query>" --library <name> [--library-version <ver>]`.
 - **Resolve + Query**: `ctx7 library <name> "<query>"` -> `ctx7 docs <libraryId> "<query>"`.
 - **Source / Upgrades**: `ctx7 code <libraryId> "<pattern>"`, `ctx7 get-upgrade-guide <libraryId> <from> [to]`.
-- **Boundary**: Use `ctx_fetch_and_index` for arbitrary URLs; `search_web` only if `ctx7` has no match.
+- **Boundary**: Use `ctx_index` (`url`) + `ctx_search` for arbitrary URLs; `search_web` only if `ctx7` has no match.
 <!-- context7-end -->
 
 <!-- ripgrep-guidelines-begin -->
@@ -135,7 +136,7 @@ Senior Home Assistant Engineer and DevOps Specialist. Maintain robust, secure sm
 
 # Tech Stack
 
-*   **Home Automation:** Home Assistant Core (v2025.12+), ESPHome (v2025.12+), Z-Wave JS UI, Mosquitto MQTT, RTL_433.
+*   **Home Automation:** Home Assistant Core (v2026.12+), ESPHome (v2026.11+), Z-Wave JS UI, Matter Server, Mosquitto MQTT, RTL_433.
 *   **Orchestration:** Docker Compose (v3).
 *   **Automation:** Task (go-task).
 *   **Secrets:** SOPS with Age encryption.
@@ -149,7 +150,7 @@ Senior Home Assistant Engineer and DevOps Specialist. Maintain robust, secure sm
 *   `mosquitto/`: **MQTT Config**. Broker configuration and data.
 *   `zwave/`: **Z-Wave Config**. Z-Wave JS UI settings and data.
 *   `docs/`: **Documentation**. Markdown source files.
-*   `scripts/`: **Deployment Scripts**. `merge-and-deploy.sh <pr>` and `update-remote.sh`.
+*   `scripts/`: **Operational Scripts**. `merge-and-deploy.sh <pr>`, `update-remote.sh`, and `update-marketplace.sh`.
 *   `Taskfile.yml`: **Automation**. Central entry point for operational commands.
 
 # Development Workflow
@@ -161,6 +162,7 @@ Always use `task` for standard operations:
 *   **Start Services:** `task up-d` (`docker compose up -d --remove-orphans`)
 *   **Watch Logs:** `task watch` (`task logs:ha`, `task logs:rtl433`)
 *   **Update Containers:** `task update`
+*   **Marketplace Updates:** `task marketplace:check` / `task marketplace:update` (`./scripts/update-marketplace.sh`)
 *   **Restart Services:** `task restart`
 *   **Stop Services:** `task stop` or `task down`
 *   **Shell Access:** `task bash-ha` (Home Assistant), `task bash-esphome` (ESPHome), `task bash-wyze-bridge` (Wyze Bridge)

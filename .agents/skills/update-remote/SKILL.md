@@ -42,3 +42,29 @@ preserve tracked local overrides (`compose.yaml` `network_mode: host`,
    - Confirm containers are `Up` in `docker ps` output; inspect
      `docker compose logs --tail=20 <service>` if any container is still
      starting or unhealthy.
+
+## Timing & Timers
+
+Observed baseline on `pi04` (`192.168.1.88`) for `homeassistant:2026.12.0`
+(`2.3GB` image):
+
+- **`ctx_execute` MCP timeout (`180s`)**: Remote `git pull`, stash restore,
+  and `docker compose config --quiet` finish quickly; pulling the `2.3GB` HA
+  image continues on the Pi.
+- **Image pull + extract**: ~`4m35s` (`~275s`) from start.
+- **Container recreate (`docker compose up --force-recreate --build -d`)**:
+  ~`5m05s` (`~305s`) from start.
+- **`docker image prune -a -f` + `task update` exit + `esphome` `(healthy)`**:
+  ~`5m45s` (`~345s`) from start (`60s + 30s + 30s` timers after the `180s`
+  timeout).
+- **HA LSIO first-boot (`fixing python package permissions`)**: ~`3m37s`
+  (`~217s`) after container start (~`8m50s` total from update start).
+
+Recommended `schedule` timers when `ctx_execute` times out at `180s`:
+
+- **Large image (`homeassistant`, ~`2.3GB`)**: Schedule **one `180s` timer**
+  to verify `task update` completion (~`6m` total elapsed). Add a **`240s`
+  follow-up timer** after container creation (or **one `360s` timer** total
+  after the `180s` timeout) to wait past LSIO first-boot permissions.
+- **Smaller images (`mosquitto`, `zwave-js-ui`, `esphome`)**: Usually finish
+  within `180s`; if `ctx_execute` times out, schedule **one `60s` timer**.
