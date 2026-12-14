@@ -26,6 +26,7 @@ nav:
       - Z-Wave JS UI: add-on/zwave-js-ui.md
   - Tools:
       - SOPS: tools/sops.md
+      - hass-cli: tools/hass-cli.md
   - Hardware:
       - Overview: hardware.md
       - Network Devices: network_devices.md

@@ -14,6 +14,10 @@ STRATEGY="merge"
 REMOTE_HOST=""
 REMOTE_DIR=""
 NO_DEPLOY="false"
+NOTIFY_TARGET="${HA_NOTIFY_TARGET:-}"
+NO_NOTIFY="false"
+MERGE_STAGE="init"
+PR_TITLE=""
 
 usage() {
   cat <<'EOF'
@@ -30,6 +34,8 @@ Options:
   --host <user@host>   Override remote SSH host passed to update-remote.sh
   --dir <remote_dir>   Override remote repo dir passed to update-remote.sh
   --no-deploy          Merge and push only; skip remote instance update
+  --notify <service>   Send success/failure notification via notify-ha.sh (overrides $HA_NOTIFY_TARGET)
+  --no-notify          Disable merge/deploy notifications even if $HA_NOTIFY_TARGET is set
   -h, --help           Show this help message
 EOF
 }
@@ -68,6 +74,16 @@ while [[ $# -gt 0 ]]; do
       NO_DEPLOY="true"
       shift
       ;;
+    --notify)
+      [[ $# -ge 2 ]] || { echo "ERROR: --notify requires a value" >&2; exit 1; }
+      NOTIFY_TARGET="$2"
+      NO_NOTIFY="false"
+      shift 2
+      ;;
+    --no-notify)
+      NO_NOTIFY="true"
+      shift
+      ;;
     -h|--help)
       usage
       exit 0
@@ -103,6 +119,29 @@ command -v gh >/dev/null 2>&1 || { echo "ERROR: gh CLI is required." >&2; exit 1
 REPO_ROOT=$(git rev-parse --show-toplevel)
 cd "$REPO_ROOT"
 
+send_merge_notification() {
+  local rc=$?
+  trap - EXIT
+  if [[ "$NO_NOTIFY" == "true" || -z "$NOTIFY_TARGET" ]]; then
+    exit "$rc"
+  fi
+  local title msg pr_label="PR #${PR_NUMBER}"
+  if [[ -n "$PR_TITLE" ]]; then
+    pr_label="PR #${PR_NUMBER} (${PR_TITLE})"
+  fi
+  if [[ "$rc" -eq 0 ]]; then
+    title="HA PR Merged"
+    msg="Merged ${pr_label} into ${BASE_BRANCH} (--no-deploy)"
+  else
+    title="HA Merge Failed"
+    msg="${pr_label} failed during ${MERGE_STAGE} (exit ${rc})"
+  fi
+  "$SCRIPT_DIR/notify-ha.sh" --target "$NOTIFY_TARGET" --title "$title" --message "$msg" || true
+  exit "$rc"
+}
+trap send_merge_notification EXIT
+
+MERGE_STAGE="PR lookup"
 IFS=$'\t' read -r PR_STATE HEAD_BRANCH PR_BASE PR_TITLE < <(
   gh pr view "$PR_NUMBER" --json state,headRefName,baseRefName,title \
     --jq '[.state, .headRefName, .baseRefName, .title] | @tsv' | cat
@@ -129,6 +168,7 @@ restore_stash_on_err() {
 }
 trap restore_stash_on_err ERR
 
+MERGE_STAGE="branch sync"
 echo "Fetching origin/$BASE_BRANCH and origin/$HEAD_BRANCH..."
 git fetch origin "$BASE_BRANCH"
 git fetch origin "$HEAD_BRANCH"
@@ -137,6 +177,7 @@ git checkout "$BASE_BRANCH"
 git pull --ff-only origin "$BASE_BRANCH"
 
 trap - ERR
+MERGE_STAGE="merge"
 echo "Merging PR #$PR_NUMBER ($HEAD_BRANCH) into $BASE_BRANCH ($STRATEGY)..."
 if [[ "$STRATEGY" == "squash" ]]; then
   if ! git merge --squash "origin/$HEAD_BRANCH"; then
@@ -162,6 +203,7 @@ fi
 trap restore_stash_on_err ERR
 
 echo "Pushing $BASE_BRANCH to origin..."
+MERGE_STAGE="push"
 git push origin "$BASE_BRANCH"
 
 FINAL_STATE="OPEN"
@@ -185,6 +227,7 @@ trap - ERR
 
 if [[ "$STASHED" == "true" ]]; then
   STASHED="false"
+  MERGE_STAGE="stash restore"
   if ! git stash pop; then
     echo "ERROR: Conflict popping local stash after merging PR #$PR_NUMBER. Stash preserved; inspect 'git stash list', resolve conflicts, then run ./scripts/update-remote.sh." >&2
     exit 5
@@ -202,6 +245,17 @@ if [[ -n "$REMOTE_HOST" ]]; then
 fi
 if [[ -n "$REMOTE_DIR" ]]; then
   DEPLOY_ARGS+=(--dir "$REMOTE_DIR")
+fi
+if [[ "$NO_NOTIFY" == "true" ]]; then
+  DEPLOY_ARGS+=(--no-notify)
+elif [[ -n "$NOTIFY_TARGET" ]]; then
+  DEPLOY_ARGS+=(--notify "$NOTIFY_TARGET")
+fi
+
+if [[ -n "$PR_TITLE" ]]; then
+  export HA_DEPLOY_CONTEXT="PR #${PR_NUMBER} (${PR_TITLE})"
+else
+  export HA_DEPLOY_CONTEXT="PR #${PR_NUMBER}"
 fi
 
 exec "$SCRIPT_DIR/update-remote.sh" "${DEPLOY_ARGS[@]}"

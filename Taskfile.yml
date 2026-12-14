@@ -51,6 +51,50 @@ tasks:
     desc: Install pending Home Assistant Marketplace updates
     cmds:
       - ./scripts/update-marketplace.sh --install {{.CLI_ARGS}}
+  ha:check:
+    desc: Validate Home Assistant config remotely via hass-cli
+    cmds:
+      - ./scripts/reload-ha.sh --check-only {{.CLI_ARGS}}
+  ha:reload:
+    desc: Validate config and reload Home Assistant YAML domains via hass-cli
+    cmds:
+      - ./scripts/reload-ha.sh {{.CLI_ARGS}}
+  ha:backup:
+    desc: Validate config and trigger a Home Assistant backup via hass-cli
+    cmds:
+      - ./scripts/restart-ha.sh --backup-only {{.CLI_ARGS}}
+  ha:restart:
+    desc: Validate config, optionally back up, and safely restart Home Assistant via hass-cli
+    cmds:
+      - ./scripts/restart-ha.sh {{.CLI_ARGS}}
+  ha:health:
+    desc: Run post-deploy Home Assistant health audit via hass-cli
+    cmds:
+      - ./scripts/health-check.sh {{.CLI_ARGS}}
+  ha:notify:
+    desc: Send a Home Assistant notification via hass-cli
+    cmds:
+      - ./scripts/notify-ha.sh {{.CLI_ARGS}}
+  ha:events:
+    desc: Stream live Home Assistant events via hass-cli
+    cmds:
+      - ./scripts/debug-ha.sh events {{.CLI_ARGS}}
+  ha:template:
+    desc: Render a Jinja2 template against live Home Assistant state via hass-cli
+    cmds:
+      - ./scripts/debug-ha.sh template {{.CLI_ARGS}}
+  ha:trigger:
+    desc: Trigger a Home Assistant automation via hass-cli
+    cmds:
+      - ./scripts/debug-ha.sh trigger {{.CLI_ARGS}}
+  ha:integrations:
+    desc: List Home Assistant integrations (config entries) via hass-cli
+    cmds:
+      - ./scripts/debug-ha.sh integrations {{.CLI_ARGS}}
+  ha:hook:
+    desc: Run a workstation presence or keybinding hook via hass-cli
+    cmds:
+      - ./scripts/hook-ha.sh {{.CLI_ARGS}}
   node-red:
     desc: Prereqs for node red
     cmds:
