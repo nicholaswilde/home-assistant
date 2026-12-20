@@ -113,7 +113,7 @@ services:
   # --8<-- [start:matter-server]
   matter-server:
     container_name: matter-server
-    image: ghcr.io/matter-js/matterjs-server:1.6.1
+    image: ghcr.io/matter-js/matterjs-server:1.6.2
     read_only: true
     network_mode: host
     restart: unless-stopped
